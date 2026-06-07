@@ -44,7 +44,6 @@ export default function InfoPage() {
           <div className="info-section">
             <h3>Account</h3>
             <div className="info-row"><span className="info-label">User ID</span><span className="info-value">#{u?.id}</span></div>
-            <div className="info-row"><span className="info-label">Password hint</span><span className="info-value">{u?.website}</span></div>
           </div>
         </div>
       </div>

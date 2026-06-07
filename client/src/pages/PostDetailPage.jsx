@@ -57,7 +57,7 @@ export default function PostDetailPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const updated = await updateComment(editComment.id, { body: editBody });
+      const updated = await updateComment(editComment.id, { body: editBody, email: currentUser.email });
       const next = comments.map(c => c.id === editComment.id ? { ...c, body: editBody } : c);
       setComments(next); cache.set(`comments-${postId}`, next);
       setEditComment(null); setEditBody('');
@@ -69,7 +69,7 @@ export default function PostDetailPage() {
   const handleDeleteComment = async (id) => {
     if (!confirm('Delete this comment?')) return;
     try {
-      await deleteComment(id);
+      await deleteComment(id, currentUser.email);
       const next = comments.filter(c => c.id !== id);
       setComments(next); cache.set(`comments-${postId}`, next);
     } catch { setError('Failed to delete comment.'); }
@@ -88,8 +88,8 @@ export default function PostDetailPage() {
 
         <div className="post-detail animate-in">
           <div style={{ display: 'flex', gap: '.8rem', alignItems: 'flex-start', marginBottom: '1rem' }}>
-            <span className={`badge ${post.userId === currentUser.id ? 'badge-info' : 'badge-warning'}`}>
-              {post.userId === currentUser.id ? '👤 Your Post' : `User #${post.userId}`}
+            <span className={`badge ${String(post.userId) === String(currentUser.id) ? 'badge-info' : 'badge-warning'}`}>
+              {String(post.userId) === String(currentUser.id) ? '👤 Your Post' : `User #${post.userId}`}
             </span>
           </div>
           <h1 className="post-detail-title">{post.title}</h1>

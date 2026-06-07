@@ -1,13 +1,13 @@
 /* ============================================================
    src/pages/RegisterPage.jsx
    Two-step registration:
-   Step 1 — verify username uniqueness
-   Step 2 — fill full profile, POST to /users
+   Step 1 — verify username uniqueness + password match
+   Step 2 — fill full profile, POST to /register
    ============================================================ */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getUsersByUsername, createUser } from '../api/api';
+import { getUsersByUsername, register as apiRegister } from '../api/api';
 
 const EMPTY_PROFILE = {
   name: '', email: '', phone: '', website: '',
@@ -19,23 +19,26 @@ export default function RegisterPage() {
   const { login } = useAuth();
   const [step, setStep] = useState(1);
   const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  /* ── Step 1: check uniqueness ── */
-  const handleCheckUsername = async e => {
+  /* ── Step 1: check uniqueness + password match ── */
+  const handleCheckStep1 = async e => {
     e.preventDefault();
     setError('');
     if (!username.trim()) { setError('Please enter a username.'); return; }
+    if (!password.trim()) { setError('Please enter a password.'); return; }
+    if (password !== passwordConfirm) { setError('Passwords do not match.'); return; }
     setLoading(true);
     try {
       const existing = await getUsersByUsername(username.trim());
       if (existing.length > 0) { setError('Username already taken. Choose another.'); return; }
-      setProfile(p => ({ ...p, username: username.trim() }));
       setStep(2);
     } catch {
-      setError('Connection error. Is JSON-Server running?');
+      setError('Connection error. Is the server running?');
     } finally { setLoading(false); }
   };
 
@@ -48,14 +51,18 @@ export default function RegisterPage() {
   const handleRegister = async e => {
     e.preventDefault();
     setError('');
-    const { name, email, phone, website } = profile;
-    if (!name || !email || !phone || !website) { setError('Please fill in all required fields.'); return; }
+    const { name, email, phone } = profile;
+    if (!name || !email || !phone) { setError('Please fill in all required fields.'); return; }
     setLoading(true);
     try {
-      const newUser = await createUser({ ...profile, username: username.trim() });
+      const newUser = await apiRegister({
+        username: username.trim(),
+        password: password.trim(),
+        ...profile,
+      });
       login(newUser, '/home');
-    } catch {
-      setError('Failed to create account. Try again.');
+    } catch (err) {
+      setError(err.message || 'Failed to create account. Try again.');
     } finally { setLoading(false); }
   };
 
@@ -76,11 +83,21 @@ export default function RegisterPage() {
         {error && <div className="error-banner">{error}</div>}
 
         {step === 1 && (
-          <form onSubmit={handleCheckUsername}>
+          <form onSubmit={handleCheckStep1}>
             <div className="form-group">
               <label htmlFor="reg-username">Username</label>
               <input id="reg-username" type="text" placeholder="Choose a unique username" value={username}
                 onChange={e => setUsername(e.target.value)} autoFocus />
+            </div>
+            <div className="form-group">
+              <label htmlFor="reg-password">Password</label>
+              <input id="reg-password" type="password" placeholder="Enter your password" value={password}
+                onChange={e => setPassword(e.target.value)} />
+            </div>
+            <div className="form-group">
+              <label htmlFor="reg-password-confirm">Confirm Password</label>
+              <input id="reg-password-confirm" type="password" placeholder="Re-enter your password" value={passwordConfirm}
+                onChange={e => setPasswordConfirm(e.target.value)} />
             </div>
             <button type="submit" className="btn btn-primary" disabled={loading}>
               {loading ? 'Checking…' : 'Continue →'}
@@ -100,15 +117,9 @@ export default function RegisterPage() {
                 <input type="email" placeholder="john@example.com" value={profile.email} onChange={e => set('email', e.target.value)} />
               </div>
             </div>
-            <div className="form-row">
-              <div className="form-group">
-                <label>Phone *</label>
-                <input type="text" placeholder="+1-555-0100" value={profile.phone} onChange={e => set('phone', e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label>Website (= password) *</label>
-                <input type="text" placeholder="yoursite.com" value={profile.website} onChange={e => set('website', e.target.value)} />
-              </div>
+            <div className="form-group">
+              <label>Phone *</label>
+              <input type="text" placeholder="+1-555-0100" value={profile.phone} onChange={e => set('phone', e.target.value)} />
             </div>
             <div className="form-row">
               <div className="form-group">

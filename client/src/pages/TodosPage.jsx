@@ -18,6 +18,8 @@ export default function TodosPage() {
   const [newTitle, setNewTitle] = useState('');
   const [adding, setAdding] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [editTodoId, setEditTodoId] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
 
   /* ── Load todos (with caching) ── */
   useEffect(() => {
@@ -60,6 +62,18 @@ export default function TodosPage() {
       const updated = await updateTodo(todo.id, { completed: !todo.completed });
       const next = todos.map(t => t.id === todo.id ? updated : t);
       setTodos(next); cache.set(`todos-${currentUser.id}`, next);
+    } catch { setError('Failed to update todo.'); }
+  };
+
+  /* ── Save Edit ── */
+  const handleSaveEdit = async (todo) => {
+    if (!editTitle.trim()) return;
+    try {
+      const updated = await updateTodo(todo.id, { title: editTitle.trim() });
+      const next = todos.map(t => t.id === todo.id ? updated : t);
+      setTodos(next); cache.set(`todos-${currentUser.id}`, next);
+      setEditTodoId(null);
+      setEditTitle('');
     } catch { setError('Failed to update todo.'); }
   };
 
@@ -124,12 +138,30 @@ export default function TodosPage() {
                 <div key={todo.id} className={`todo-item ${todo.completed ? 'completed' : ''}`}>
                   <input type="checkbox" className="todo-checkbox" checked={todo.completed}
                     onChange={() => handleToggle(todo)} id={`todo-${todo.id}`} />
-                  <label className="todo-title" htmlFor={`todo-${todo.id}`}>{todo.title}</label>
-                  <span className="todo-id">#{todo.id}</span>
-                  <span className={`badge ${todo.completed ? 'badge-success' : 'badge-warning'}`}>
-                    {todo.completed ? 'Done' : 'Pending'}
-                  </span>
-                  <button className="btn-icon" title="Delete" onClick={() => handleDelete(todo.id)}>🗑️</button>
+                  
+                  {editTodoId === todo.id ? (
+                    <div style={{ flex: 1, display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                      <input 
+                        type="text" 
+                        value={editTitle} 
+                        onChange={e => setEditTitle(e.target.value)}
+                        style={{ flex: 1, padding: '0.3rem', borderRadius: '4px', border: '1px solid var(--border)' }}
+                        autoFocus
+                      />
+                      <button className="btn btn-success btn-sm" onClick={() => handleSaveEdit(todo)}>Save</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => setEditTodoId(null)}>Cancel</button>
+                    </div>
+                  ) : (
+                    <>
+                      <label className="todo-title" htmlFor={`todo-${todo.id}`}>{todo.title}</label>
+                      <span className="todo-id">#{todo.id}</span>
+                      <span className={`badge ${todo.completed ? 'badge-success' : 'badge-warning'}`}>
+                        {todo.completed ? 'Done' : 'Pending'}
+                      </span>
+                      <button className="btn-icon" title="Edit" onClick={() => { setEditTodoId(todo.id); setEditTitle(todo.title); }}>✏️</button>
+                      <button className="btn-icon" title="Delete" onClick={() => handleDelete(todo.id)}>🗑️</button>
+                    </>
+                  )}
                 </div>
               ))}
             </div>

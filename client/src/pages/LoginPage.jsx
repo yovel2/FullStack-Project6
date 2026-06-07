@@ -1,11 +1,12 @@
 /* ============================================================
    src/pages/LoginPage.jsx
-   Login: validates username + website field as password.
+   Login: sends username + password to POST /login endpoint.
+   The server verifies credentials against the passwords table.
    ============================================================ */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getUsersByUsername } from '../api/api';
+import { login as apiLogin } from '../api/api';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -21,14 +22,10 @@ export default function LoginPage() {
     if (!form.username || !form.password) { setError('Please fill in all fields.'); return; }
     setLoading(true);
     try {
-      const users = await getUsersByUsername(form.username.trim());
-      if (users.length === 0) { setError('Username not found.'); return; }
-      const user = users[0];
-      // Password = the user's website field
-      if (user.website !== form.password.trim()) { setError('Incorrect password.'); return; }
+      const user = await apiLogin(form.username.trim(), form.password.trim());
       login(user);
     } catch (err) {
-      setError('Connection error. Is the JSON-Server running on port 3001?');
+      setError(err.message || 'Connection error. Is the server running on port 5000?');
     } finally {
       setLoading(false);
     }
@@ -49,8 +46,8 @@ export default function LoginPage() {
             <input id="username" name="username" type="text" placeholder="e.g. Bret" value={form.username} onChange={handleChange} autoComplete="username" />
           </div>
           <div className="form-group">
-            <label htmlFor="password">Password <span style={{color:'var(--text-muted)',fontWeight:400}}>(website field)</span></label>
-            <input id="password" name="password" type="password" placeholder="e.g. hildegard.org" value={form.password} onChange={handleChange} autoComplete="current-password" />
+            <label htmlFor="password">Password</label>
+            <input id="password" name="password" type="password" placeholder="Enter your password" value={form.password} onChange={handleChange} autoComplete="current-password" />
           </div>
           <button type="submit" className="btn btn-primary" disabled={loading}>
             {loading ? 'Signing in…' : 'Sign In'}
